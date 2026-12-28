@@ -342,7 +342,8 @@ const EXAMS = [
     "r": "Υ",
     "n": 2,
     "a": [
-     "Νίκα"
+     "Νίκα",
+     "Χριστοπούλου"
     ]
    },
    {
@@ -371,7 +372,7 @@ const EXAMS = [
     "n": 2,
     "a": [
      "Λάριος",
-     "Χριστοπούλου"
+     "Κατσίμπρας"
     ]
    }
   ],
@@ -586,7 +587,8 @@ const EXAMS = [
     "r": "Υ",
     "n": 2,
     "a": [
-     "Χριστοπούλου"
+     "Χριστοπούλου",
+     "Θραψανιώτης"
     ]
    },
    {
@@ -615,7 +617,7 @@ const EXAMS = [
     "n": 2,
     "a": [
      "Λάριος",
-     "Θραψανιώτης"
+     "Κατσίμπρας"
     ]
    }
   ],
@@ -1801,7 +1803,7 @@ function render(){
 
   const L = document.getElementById('loads');
   L.innerHTML = '';
-  INV.forEach(n => {
+  INV.filter(n => !MANUAL_ONLY.includes(n)).forEach(n => {
     const c = loadOf(n);
     const pct = Math.min(100, c / (TARGET + 4) * 100);
     const hi = personal && n === who ? ' style="background:var(--accent-soft)"' : '';
