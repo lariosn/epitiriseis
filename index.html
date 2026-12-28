@@ -1,0 +1,1932 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Κονσόλα Επιτηρήσεων — Ιανουάριος 2027</title>
+<style>
+  :root{
+    --ink:#1a2233; --muted:#667085; --line:#e3e7ee; --bg:#f6f7f9; --panel:#ffffff;
+    --accent:#3557b7; --accent-soft:#eaf0ff; --ok:#1a7f52; --ok-soft:#e6f4ec;
+    --warn:#b42318; --warn-soft:#fdecea; --amber:#8a5a00; --amber-soft:#fdf3e0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.4}
+  header{background:var(--panel);border-bottom:1px solid var(--line);padding:14px 20px;position:sticky;top:0;z-index:20;display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+  header h1{font-size:16px;margin:0;font-weight:650;letter-spacing:-.01em}
+  header .sub{color:var(--muted);font-size:12.5px}
+  .wrap{display:flex;gap:16px;padding:16px 20px;align-items:flex-start}
+  .main{flex:1;min-width:0}
+  .side{width:300px;flex-shrink:0;position:sticky;top:64px}
+  @media(max-width:1000px){.wrap{flex-direction:column}.side{width:100%;position:static}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:16px}
+  .card h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0;padding:12px 14px;border-bottom:1px solid var(--line);font-weight:650}
+  table{width:100%;border-collapse:collapse}
+  th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);background:#fbfcfd}
+  td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  .daysep td{background:var(--accent-soft);font-weight:650;font-size:12px;color:var(--accent);padding:5px 10px}
+  .daysep .dl{float:right;font-weight:560;color:var(--muted)}
+  .course{font-weight:560}
+  .meta{color:var(--muted);font-size:12px}
+  .note{color:var(--amber);font-size:11.5px;margin-top:2px}
+  .time{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:560}
+  .rooms{display:flex;flex-direction:column;gap:5px}
+  .rrow{display:flex;gap:6px;align-items:flex-start}
+  .rname{flex:0 0 auto;min-width:64px;font-size:11.5px;font-weight:650;color:var(--muted);padding-top:3px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .rname.short{color:var(--warn)}
+  .rname.full{color:var(--ok)}
+  .rname.part{color:var(--amber)}
+  .ideal{font-size:10.5px;color:var(--muted);font-weight:560;padding-top:4px;white-space:nowrap}
+  .noinv{font-size:12px;color:var(--muted);font-style:italic}
+  .banner.warnish{background:var(--amber-soft);color:var(--amber)}
+  .chips{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+  .chip{display:inline-flex;align-items:center;gap:5px;background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:2px 7px;font-size:12px;font-weight:560;white-space:nowrap}
+  .chip .x{cursor:pointer;opacity:.55;font-weight:700}
+  .chip .x:hover{opacity:1}
+  .chip.conf{background:var(--warn-soft);color:var(--warn)}
+  .chip.me{background:var(--accent);color:#fff;font-weight:650}
+  .add{border:1px dashed var(--line);background:none;color:var(--muted);border-radius:6px;padding:2px 8px;font-size:12px;cursor:pointer;font-weight:560}
+  .add:hover{border-color:var(--accent);color:var(--accent)}
+  .need-ok{color:var(--ok);font-weight:650;font-variant-numeric:tabular-nums}
+  .need-short{color:var(--warn);font-weight:650;font-variant-numeric:tabular-nums}
+  .flag{font-size:11px;padding:1px 6px;border-radius:5px;font-weight:600;white-space:nowrap}
+  .flag.warn{background:var(--warn-soft);color:var(--warn)}
+  .flag.amber{background:var(--amber-soft);color:var(--amber)}
+  .chip.soft{background:var(--amber-soft);color:var(--amber)}
+  .loadrow{display:flex;align-items:center;gap:8px;padding:6px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+  .loadrow:hover{background:#fafbfd}
+  .loadrow:last-child{border-bottom:none}
+  .loadrow .nm{width:100px;font-weight:560;font-size:13px}
+  .bar{flex:1;height:8px;background:#eef1f5;border-radius:4px;overflow:hidden}
+  .bar span{display:block;height:100%;background:var(--accent);border-radius:4px}
+  .bar span.over{background:var(--amber)}
+  .cnt{width:26px;text-align:right;font-variant-numeric:tabular-nums;font-weight:650;font-size:13px}
+  .banner{padding:8px 14px;font-size:12.5px;font-weight:560;border-bottom:1px solid var(--line)}
+  .banner.ok{background:var(--ok-soft);color:var(--ok)}
+  .banner.bad{background:var(--warn-soft);color:var(--warn)}
+  .picker{position:fixed;inset:0;background:rgba(20,28,45,.35);display:none;align-items:center;justify-content:center;z-index:50}
+  .picker.on{display:flex}
+  .picker .box{background:#fff;border-radius:12px;width:340px;max-height:72vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  .picker h3{margin:0;padding:14px 16px;font-size:14px;border-bottom:1px solid var(--line)}
+  .pk{padding:10px 16px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .pk:hover{background:var(--accent-soft)}
+  .pk.dis{opacity:.4;cursor:not-allowed;background:#fafafa}
+  .pk .why{font-size:11px;color:var(--warn)}
+  .pk .ld{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .btn{border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 12px;font-size:13px;cursor:pointer;font-weight:560;color:var(--ink)}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btn.primary:hover{color:#fff;opacity:.92}
+  .toolbar{display:flex;gap:8px;margin-left:auto;align-items:center;flex-wrap:wrap}
+  .legend{font-size:11.5px;color:var(--muted);padding:10px 14px;line-height:1.7}
+  .legend b{color:var(--ink)}
+  .ua{font-size:12px;padding:8px 14px;border-bottom:1px solid var(--line);color:var(--muted)}
+  .ua:last-child{border-bottom:none}
+  .ua b{color:var(--ink);font-weight:600}
+  @media(max-width:700px){
+    header{align-items:flex-start} header .sub{width:100%}
+    .toolbar{width:100%;margin-left:0} .toolbar select,.toolbar button{flex:1}
+    th,td{padding:6px}
+    thead{display:none}
+    #body tr:not(.daysep){display:grid;grid-template-columns:52px 1fr 44px;border-bottom:1px solid var(--line)}
+    #body tr:not(.daysep) td{border-bottom:none}
+    #body tr:not(.daysep) td:nth-child(4){grid-column:1/-1;padding-top:0}
+    .daysep td{display:block}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Κονσόλα Επιτηρήσεων</h1>
+  <span class="sub" id="sub"></span>
+  <div class="toolbar">
+    <label style="font-size:13px;color:var(--muted);font-weight:560">Προβολή:</label>
+    <select id="whoFilter" onchange="render()" class="btn" style="cursor:pointer">
+      <option value="__ALL__">Όλες οι επιτηρήσεις</option>
+    </select>
+    <button class="btn" onclick="autoFill()" title="Γεμίζει μόνο τις κενές θέσεις, ισομερώς">Αυτόματη συμπλήρωση</button>
+    <button class="btn" onclick="resetAll()">Επαναφορά</button>
+    <button class="btn" onclick="exportICS()">Google Calendar (.ics)</button>
+    <button class="btn primary" onclick="exportCSV()">Εξαγωγή CSV</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="main">
+    <div class="card">
+      <div id="banner" class="banner ok"></div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:70px">Ώρα</th>
+            <th>Μάθημα</th>
+            <th style="width:52px">Σύνολο</th>
+            <th style="width:46%">Αίθουσες &amp; επιτηρητές</th>
+          </tr>
+        </thead>
+        <tbody id="body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="side">
+    <div class="card">
+      <h2>Φόρτος ανά άτομο</h2>
+      <div id="loads"></div>
+    </div>
+    <div class="card">
+      <h2>Υπόμνημα</h2>
+      <div class="legend">
+        <b>Στόχος</b> <span id="tgt"></span> επιτηρήσεις/άτομο (θέσεις ÷ επιτηρητές).<br>
+        <b>2 επιτηρητές</b> σε κάθε αίθουσα (π.χ. ΑΑ 0/2). Στο ΜΑΝΧ μπορείς να προσθέσεις και 3ο με το χέρι, αν χρειαστεί.<br>
+        <span class="flag warn">!</span> σύγκρουση ώρας ή μη διαθέσιμος/η.<br>
+        <span class="flag amber">~</span> μπήκε εκεί που προτιμούμε να είναι ελεύθερος/η.<br>
+        <b>Αυτόματη συμπλήρωση:</b> δίνει πρώτα 1 και μετά 2 επιτηρητές σε κάθε αίθουσα, με προτεραιότητα σε όποιον έχει τις λιγότερες επιτηρήσεις. Ό,τι έχεις βάλει με το χέρι μένει.<br>
+        Οι αλλαγές αποθηκεύονται σε αυτόν τον browser.
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="picker" id="picker" onclick="if(event.target===this)closePicker()">
+  <div class="box">
+    <h3 id="pk-title">Προσθήκη επιτηρητή</h3>
+    <div id="pk-list"></div>
+  </div>
+</div>
+
+<script>
+/* ======================= ΔΕΔΟΜΕΝΑ ======================= */
+
+const PERIOD = "Ιανουάριος 2027";
+
+// Εξετάσεις που χρειάζονται επιτήρηση (από το φύλλο «Τελικο»).
+// rooms: r = αίθουσα, n = επιτηρητές (2), a = ανατεθειμένοι.
+// Στο ΜΑΝΧ μπορείς να βάλεις με το χέρι και 3ο, αν χρειαστεί.
+const EXAMS = [
+ {
+  "date": "18/01/2027",
+  "start": "09:00",
+  "end": "11:00",
+  "course": "Σχεδιασμός, Αειφορία και Δεξιότητες Ζωής:Παιδαγωγικές και Διδακτικές Προσεγγίσεις (Κ/Α΄ εξάμ.) Κ.Μ. Α163",
+  "examiner": "κ. Μπαμπάλης",
+  "room": "Γραπτά ΑΑ-ΑΔ-Υ-ΜΑΝΧ",
+  "students": "264",
+  "note": "",
+  "rooms": [
+   {
+    "r": "ΑΑ",
+    "n": 2,
+    "a": [
+     "Νίκα",
+     "Χριστοπούλου"
+    ]
+   },
+   {
+    "r": "ΑΔ",
+    "n": 2,
+    "a": [
+     "Θραψανιώτης",
+     "Βρέλλης"
+    ]
+   },
+   {
+    "r": "Υ",
+    "n": 2,
+    "a": [
+     "Κοκολάκη",
+     "Παπακώστα"
+    ]
+   },
+   {
+    "r": "ΜΑΝΧ",
+    "n": 2,
+    "a": [
+     "Λάριος",
+     "Κεχαγιάς"
+    ]
+   }
+  ],
+  "noInv": null
+ },
+ {
+  "date": "18/01/2027",
+  "start": "13:00",
+  "end": "15:00",
+  "course": "Σχολική Παιδαγωγική και Πρακτική Άσκηση (Ε) Κ.Μ. Α105",
+  "examiner": "κα.Τσώλη",
+  "room": "Γραπτά ΑΑ-ΑΔ-ΜΑΝΧ",
+  "students": "231",
+  "note": "",
+  "rooms": [
+   {
+    "r": "ΑΑ",
+    "n": 2,
+    "a": [
+     "Παπακώστα",
+     "Βρέλλης"
+    ]
+   },
+   {
+    "r": "ΑΔ",
+    "n": 2,
+    "a": [
+     "Παπουτσή",
+     "Νίκα"
+    ]
+   },
+   {
+    "r": "ΜΑΝΧ",
+    "n": 2,
+    "a": [
+     "Κεχαγιάς",
+     "Λάριος"
+    ]
+   }
+  ],
+  "noInv": null
+ },
+ {
+  "date": "18/01/2027",
+  "start": "15:00",
+  "end": "17:00",
+  "course": "Μαθηματικά Ι (Υ/Β΄ εξάμ.) Κ.Μ. 311",
+  "examiner": "κ. Μπαραλής",
+  "room": "Γραπτά μαΝΧ (για επί πτυχίω)",
+  "students": "23",
+  "note": "",
+  "rooms": [
+   {
+    "r": "μαΝΧ",
+    "n": 2,
+    "a": [
+     "Τσιπλητάρη",
+     "Κεχαγιάς"
+    ]
+   }
+  ],
+  "noInv": null
+ },
+ {
+  "date": "18/01/2027",
+  "start": "17:00",
+  "end": "19:00",
+  "course": "Επικοινωνία Σχολείου και Οικογένειας & Κοινότητας (Ε) Κ.Μ.Α140",
+  "examiner": "κα. Μυλωνάκου-Κεκέ",
+  "room": "Γραπτά ΑΑ-ΑΔ-Υ-ΜΑΝΧ",
+  "students": "182",
+  "note": "",
+  "rooms": [
+   {
+    "r": "ΑΑ",
+    "n": 2,
+    "a": [
+     "Τσιπλητάρη",
+     "Κοκολάκη"
+    ]
+   },
+   {
+    "r": "ΑΔ",
+    "n": 2,
+    "a": [
+     "Χριστοπούλου",
+     "Νίκα"
+    ]
+   },
+   {
+    "r": "Υ",
+    "n": 2,
+    "a": [
+     "Βρέλλης",
+     "Θραψανιώτης"
+    ]
+   },
+   {
+    "r": "ΜΑΝΧ",
+    "n": 2,
+    "a": [
+     "Παπουτσή",
+     "Λάριος"
+    ]
+   }
+  ],
+  "noInv": null
+ },
+ {
+  "date": "18/01/2027",
+  "start": "19:00",
+  "end": "21:00",
+  "course": "Κοινωνική Παιδαγωγική: Θεωρία και Πράξη (Υ/Ε΄ εξάμ.) Κ.Μ. 140",
+  "examiner": "κα. Μυλωνάκου-Κεκέ",
+  "room": "Γραπτά ΑΑ-ΑΔ-Υ-ΓΑ-ΓΔ-μαΝΧ-ΜΑΝΧ",
+  "students": "362",
+  "note": "",
+  "rooms": [
+   {
+    "r": "ΑΑ",
+    "n": 2,
+    "a": [
+     "Βρέλλης",
+     "Παπουτσή"
+    ]
+   },
+   {
+    "r": "ΑΔ",
+    "n": 2,
+    "a": [
+     "Κεχαγιάς",
+     "Τσιπλητάρη"
+    ]
+   },
+   {
+    "r": "Υ",
+    "n": 2,
+    "a": [
+     "Νίκα"
+    ]
+   },
+   {
+    "r": "ΓΑ",
+    "n": 2,
+    "a": [
+     "Θραψανιώτης"
+    ]
+   },
+   {
+    "r": "ΓΔ",
+    "n": 2,
+    "a": [
+     "Παπακώστα"
+    ]
+   },
+   {
+    "r": "μαΝΧ",
+    "n": 2,
+    "a": [
+     "Κοκολάκη"
+    ]
+   },
+   {
+    "r": "ΜΑΝΧ",
+    "n": 2,
+    "a": [
+     "Λάριος",
+     "Χριστοπούλου"
+    ]
+   }
+  ],
+  "noInv": null
+ },
+ {
+  "date": "19/01/2027",
+  "start": "11:00",
+  "end": "13:00",
+  "course": "Γενικές Αρχές και Στρατηγικές Διδ/λίας & Πρακτική Άσκηση Ι (Υ/Έ΄ εξάμ.) Κ.Μ 250",
+  "examiner": "κ.Μπαμπάλης, κα. Τσώλη, κα. Λαζαράκου, κ. Αλεξόπουλος",
+  "room": "Γραπτά ΑΑ-ΑΔ-Υ-μαΝΧ-ΜΑΝΧ",
+  "students": "315",
+  "note": "",
+  "rooms": [
+   {
+    "r": "ΑΑ",
+    "n": 2,
+    "a": [
+     "Νίκα",
+     "Χριστοπούλου"
+    ]
+   },
+   {
+    "r": "ΑΔ",
+    "n": 2,
+    "a": [
+     "Θραψανιώτης",
+     "Παπακώστα"
+    ]
+   },
+   {
+    "r": "Υ",
+    "n": 2,
+    "a": [
+     "Βρέλλης",
+     "Παπουτσή"
+    ]
+   },
+   {
+    "r": "μαΝΧ",
+    "n": 2,
+    "a": [
+     "Λάριος",
+     "Τσιπλητάρη"
+    ]
+   },
+   {
+    "r": "ΜΑΝΧ",
+    "n": 2,
+    "a": [
+     "Κεχαγιάς",
+     "Κοκολάκη"
+    ]
+   }
+  ],
+  "noInv": null
+ },
+ {
+  "date": "19/01/2027",
+  "start": "13:00",
+  "end": "15:00",
+  "course": "Αξιολόγηση της Μαθησιακής Διαδικασίας: Παιδαγωγική - Διδακτική Προσέγγιση (Ε) Κ.Μ. Α169",
+  "examiner": "κα. Λαζαράκου",
+  "room": "Γραπτά ΑΑ-ΑΔ-Υ",
+  "students": "188",
+  "note": "",
+  "rooms": [
+   {
+    "r": "ΑΑ",
+    "n": 2,
+    "a": [
+     "Κοκολάκη",
+     "Λάριος"
+    ]
+   },
+   {
+    "r": "ΑΔ",
+    "n": 2,
+    "a": [
+     "Τσιπλητάρη",
+     "Κεχαγιάς"
+    ]
+   },
+   {
+    "r": "Υ",
+    "n": 2,
+    "a": [
+     "Χριστοπούλου",
+     "Παπακώστα"
+    ]
+   }
+  ],
+  "noInv": null
+ },
+ {
+  "date": "19/01/2027",
+  "start": "15:00",
+  "end": "17:00",
+  "course": "Η Ιστορία και η Διδακτική της (Ε) Κ.Μ. Β127",
+  "examiner": "κα. Λαζαράκου",
+  "room": "Γραπτά ΑΑ-ΜΑΝΧ",
+  "students": "160",
+  "note": "",
+  "rooms": [
+   {
+    "r": "ΑΑ",
+    "n": 2,
+    "a": [
+     "Θραψανιώτης",
+     "Λάριος"
+    ]
+   },
+   {
+    "r": "ΜΑΝΧ",
+    "n": 2,
+    "a": [
+     "Νίκα",
+     "Παπουτσή"
+    ]
+   }
+  ],
+  "noInv": null
+ },
+ {
+  "date": "20/01/2027",
+  "start": "11:00",
+  "end": "13:00",
+  "course": "Νεοελλ.Λογ/χνία Ποίηση & Πεζογ/φία (Υ/Α΄ εξάμ.) Κ.Μ.Β012",
+  "examiner": "κα. Πάτσιου, κα. Οικονομοπούλου",
+  "room": "Γραπτά ΑΑ-ΑΔ-Υ-ΓΑ-ΓΔ-ΜΑΝΧ",
+  "students": "333",
+  "note": "",
+  "rooms": [
+   {
+    "r": "ΑΑ",
+    "n": 2,
+    "a": [
+     "Παπακώστα",
+     "Νίκα"
+    ]
+   },
+   {
+    "r": "ΑΔ",
+    "n": 2,
+    "a": [
+     "Κοκολάκη",
+     "Βρέλλης"
+    ]
+   },
+   {
+    "r": "Υ",
+    "n": 2,
+    "a": [
+     "Λάριος",
+     "Χριστοπούλου"
+    ]
+   },
+   {
+    "r": "ΓΑ",
+    "n": 2,
+    "a": [
+     "Παπουτσή"
+    ]
+   },
+   {
+    "r": "ΓΔ",
+    "n": 2,
+    "a": [
+     "Τσιπλητάρη"
+    ]
+   },
+   {
+    "r": "ΜΑΝΧ",
+    "n": 2,
+    "a": [
+     "Θραψανιώτης",
+     "Κεχαγιάς"
+    ]
+   }
+  ],
+  "noInv": null
+ },
+ {
+  "date": "20/01/2027",
+  "start": "13:00",
+  "end": "15:00",
+  "course": "Μαθηματικά ΙΙ (Υ/Γ΄ εξάμ.) Κ.Μ. 321",
+  "examiner": "κ. Μπαραλής",
+  "room": "Γραπτά ΑΑ-ΑΔ-Υ-ΓΑ-ΓΔ-μαΝΧ-ΜΑΝΧ",
+  "students": "424",
+  "note": "",
+  "rooms": [
+   {
+    "r": "ΑΑ",
+    "n": 2,
+    "a": [
+     "Παπουτσή",
+     "Κοκολάκη"
+    ]
+   },
+   {
+    "r": "ΑΔ",
+    "n": 2,
+    "a": [
+     "Τσιπλητάρη",
+     "Παπακώστα"
+    ]
+   },
+   {
+    "r": "Υ",
+    "n": 2,
+    "a": [
+     "Χριστοπούλου"
+    ]
+   },
+   {
+    "r": "ΓΑ",
+    "n": 2,
+    "a": [
+     "Βρέλλης"
+    ]
+   },
+   {
+    "r": "ΓΔ",
+    "n": 2,
+    "a": [
+     "Κεχαγιάς"
+    ]
+   },
+   {
+    "r": "μαΝΧ",
+    "n": 2,
+    "a": [
+     "Νίκα"
+    ]
+   },
+   {
+    "r": "ΜΑΝΧ",
+    "n": 2,
+    "a": [
+     "Λάριος",
+     "Θραψανιώτης"
+    ]
+   }
+  ],
+  "noInv": null
+ },
+ {
+  "date": "20/01/2027",
+  "start": "17:00",
+  "end": "19:00",
+  "course": "Θεωρία Αριθμών (Κ/Δ΄ εξάμ.) Κ.Μ. 317",
+  "examiner": "κα. Μισαηλίδου",
+  "room": "Γραπτά μαΝΧ (για επί πτυχίω)",
+  "students": "6",
+  "note": "",
+  "rooms": [
+   {
+    "r": "μαΝΧ",
+    "n": 2,
+    "a": [
+     "Κοκολάκη",
+     "Παπακώστα"
+    ]
+   }
+  ],
+  "noInv": null
+ },
+ {
+  "date": "21/01/2027",
+  "start": "09:00",
+  "end": "11:00",
+  "course": "Θεατρική Παιδεία (Υ/Β΄ εξάμ.) Κ.Μ. Β014",
+  "examiner": "κα. Δημάκη- Ζώρα κ. Τζαμαργιάς",
+  "room": "Γραπτά μαΝΧ (για επί πτυχίω)",
+  "students": "20",
+  "note": "Εάν προκύψει πρόβλημα θα κάνει η Αιμιλία την εξέταση",
+  "rooms": [
+   {
+    "r": "μαΝΧ",
+    "n": 2,
+    "a": [
+     "Χριστοπούλου",
+     "Τσιπλητάρη"
+    ]
+   }
+  ],
+  "noInv": null
+ },
+ {
+  "date": "21/01/2027",
+  "start": "11:00",
+  "end": "13:00",
+  "course": "Διδ/κή Μαθ/κών Ι (Μονοί ΑΜ) (Υ/Ζ΄εξάμ.) Κ.Μ.270",
+  "examiner": "κ. Μούτσιος- Ρέντζος",
+  "room": "Γραπτά ΑΑ-ΑΔ-Υ",
+  "students": "319 (εχει τους μισούς)",
+  "note": "",
+  "rooms": [
+   {
+    "r": "ΑΑ",
+    "n": 2,
+    "a": [
+     "Νίκα",
+     "Κοκολάκη"
+    ]
+   },
+   {
+    "r": "ΑΔ",
+    "n": 2,
+    "a": [
+     "Θραψανιώτης",
+     "Λάριος"
+    ]
+   },
+   {
+    "r": "Υ",
+    "n": 2,
+    "a": [
+     "Παπακώστα",
+     "Βρέλλης"
+    ]
+   }
+  ],
+  "noInv": null
+ },
+ {
+  "date": "25/01/2027",
+  "start": "11:00",
+  "end": "13:00",
+  "course": "Εφαρμογές Στατιστικής με τη Χρήση Λογισμικών SPSS (Ε) Κ.Μ. Α161",
+  "examiner": "κ. Σιδερίδης",
+  "room": "Εργαστήριο Πληροφορικής Ιπποκράτους 15, 3ος όροφος",
+  "students": "11",
+  "note": "",
+  "rooms": [
+   {
+    "r": "Εργαστήριο Ιπποκράτους 15",
+    "n": 2,
+    "a": [
+     "Λάριος",
+     "Χριστοπούλου"
+    ]
+   }
+  ],
+  "noInv": null
+ },
+ {
+  "date": "25/01/2027",
+  "start": "15:00",
+  "end": "17:00",
+  "course": "Εισαγωγή στην Παιδαγωγική (Υ/Α΄ εξάμ.) Κ.Μ.Α003",
+  "examiner": "κ. Μαλαφάντης",
+  "room": "Γραπτά ΑΑ-ΑΔ-Υ-μαΝΧ-ΜΑΝΧ",
+  "students": "312",
+  "note": "",
+  "rooms": [
+   {
+    "r": "ΑΑ",
+    "n": 2,
+    "a": [
+     "Κοκολάκη",
+     "Κεχαγιάς"
+    ]
+   },
+   {
+    "r": "ΑΔ",
+    "n": 2,
+    "a": [
+     "Χριστοπούλου",
+     "Νίκα"
+    ]
+   },
+   {
+    "r": "Υ",
+    "n": 2,
+    "a": [
+     "Παπουτσή",
+     "Θραψανιώτης"
+    ]
+   },
+   {
+    "r": "μαΝΧ",
+    "n": 2,
+    "a": [
+     "Τσιπλητάρη",
+     "Βρέλλης"
+    ]
+   },
+   {
+    "r": "ΜΑΝΧ",
+    "n": 2,
+    "a": [
+     "Παπακώστα",
+     "Λάριος"
+    ]
+   }
+  ],
+  "noInv": null
+ },
+ {
+  "date": "25/01/2027",
+  "start": "17:00",
+  "end": "19:00",
+  "course": "Παιδαγωγική της Λογοτεχνίας (Κ/Γ΄ εξάμ.) Κ.Μ. Α119",
+  "examiner": "κ. Μαλαφάντης",
+  "room": "Γραπτά ΑΑ-ΑΔ",
+  "students": "131",
+  "note": "",
+  "rooms": [
+   {
+    "r": "ΑΑ",
+    "n": 2,
+    "a": [
+     "Τσιπλητάρη",
+     "Νίκα"
+    ]
+   },
+   {
+    "r": "ΑΔ",
+    "n": 2,
+    "a": [
+     "Βρέλλης",
+     "Θραψανιώτης"
+    ]
+   }
+  ],
+  "noInv": null
+ },
+ {
+  "date": "26/01/2027",
+  "start": "11:00",
+  "end": "13:00",
+  "course": "Διδακτική Φυσικών Επιστημών (Υ/ΣΤ΄ εξάμ.) Κ.Μ. 271",
+  "examiner": "κ. Σκορδούλης, κα Στεφανίδου",
+  "room": "Γραπτά μαΝΧ (για επί πτυχίω)",
+  "students": "21",
+  "note": "",
+  "rooms": [
+   {
+    "r": "μαΝΧ",
+    "n": 2,
+    "a": [
+     "Παπουτσή",
+     "Νίκα"
+    ]
+   }
+  ],
+  "noInv": null
+ },
+ {
+  "date": "26/01/2027",
+  "start": "13:00",
+  "end": "15:00",
+  "course": "Περιβαλλοντική Ηθική και Εκπαίδευση (Κ/ΣΤ΄) Γ130 + Φυσικές Επιστήμες ΙΙ: Βιολογία (Υ/Δ΄) 360",
+  "examiner": "κα. Κούτρα - Ηλιοπούλου (κα. Μαυρικάκη)",
+  "room": "Γραπτά μαΝΧ (για επί πτυχίω)",
+  "students": "9",
+  "note": "Τα δύο μαθήματα γράφουν μαζί στην ίδια αίθουσα",
+  "rooms": [
+   {
+    "r": "μαΝΧ",
+    "n": 2,
+    "a": [
+     "Παπακώστα",
+     "Θραψανιώτης"
+    ]
+   }
+  ],
+  "noInv": null
+ },
+ {
+  "date": "27/01/2027",
+  "start": "15:00",
+  "end": "17:00",
+  "course": "Φυσικές Επιστήμες Ι Φυσική (Υ/Γ΄ εξάμ.) Κ.Μ. 330",
+  "examiner": "κ. Σκορδούλης κα. Στεφανιδου",
+  "room": "Γραπτά ΑΑ-ΑΔ-Υ-ΓΑ-ΓΔ-ΜΑΝΧ",
+  "students": "384",
+  "note": "",
+  "rooms": [
+   {
+    "r": "ΑΑ",
+    "n": 2,
+    "a": [
+     "Παπακώστα",
+     "Νίκα"
+    ]
+   },
+   {
+    "r": "ΑΔ",
+    "n": 2,
+    "a": [
+     "Βρέλλης",
+     "Θραψανιώτης"
+    ]
+   },
+   {
+    "r": "Υ",
+    "n": 2,
+    "a": [
+     "Κοκολάκη",
+     "Λάριος"
+    ]
+   },
+   {
+    "r": "ΓΑ",
+    "n": 2,
+    "a": [
+     "Παπουτσή"
+    ]
+   },
+   {
+    "r": "ΓΔ",
+    "n": 2,
+    "a": [
+     "Τσιπλητάρη"
+    ]
+   },
+   {
+    "r": "ΜΑΝΧ",
+    "n": 2,
+    "a": [
+     "Χριστοπούλου",
+     "Κεχαγιάς"
+    ]
+   }
+  ],
+  "noInv": null
+ },
+ {
+  "date": "27/01/2027",
+  "start": "17:00",
+  "end": "19:00",
+  "course": "Διδ/κή Μαθ/κών Ι (Ζυγοί ΑΜ) (Υ/Ζ΄εξάμ.) Κ.Μ.270",
+  "examiner": "κα. Μισαηλίδου",
+  "room": "Γραπτά ΑΑ-ΑΔ-Υ-ΜΑΝΧ",
+  "students": "319",
+  "note": "",
+  "rooms": [
+   {
+    "r": "ΑΑ",
+    "n": 2,
+    "a": [
+     "Κεχαγιάς",
+     "Χριστοπούλου"
+    ]
+   },
+   {
+    "r": "ΑΔ",
+    "n": 2,
+    "a": [
+     "Νίκα",
+     "Παπουτσή"
+    ]
+   },
+   {
+    "r": "Υ",
+    "n": 2,
+    "a": [
+     "Θραψανιώτης",
+     "Τσιπλητάρη"
+    ]
+   },
+   {
+    "r": "ΜΑΝΧ",
+    "n": 2,
+    "a": [
+     "Λάριος",
+     "Κοκολάκη"
+    ]
+   }
+  ],
+  "noInv": null
+ },
+ {
+  "date": "28/01/2027",
+  "start": "09:00",
+  "end": "11:00",
+  "course": "Μεθοδολογία Εκπαιδευτικής Έρευνας (Υ/Α΄ εξάμ.) Κ.Μ. Α040",
+  "examiner": "κ. Μπαμπάλης, κ. Αλεξόπουλος",
+  "room": "ΑΑ-ΑΔ-Υ-ΓΑ-ΓΔ -ΜΑΝΧ",
+  "students": "378",
+  "note": "",
+  "rooms": [
+   {
+    "r": "ΑΑ",
+    "n": 2,
+    "a": [
+     "Λάριος",
+     "Βρέλλης"
+    ]
+   },
+   {
+    "r": "ΑΔ",
+    "n": 2,
+    "a": [
+     "Κεχαγιάς",
+     "Παπουτσή"
+    ]
+   },
+   {
+    "r": "Υ",
+    "n": 2,
+    "a": [
+     "Νίκα",
+     "Τσιπλητάρη"
+    ]
+   },
+   {
+    "r": "ΓΑ",
+    "n": 2,
+    "a": [
+     "Θραψανιώτης"
+    ]
+   },
+   {
+    "r": "ΓΔ",
+    "n": 2,
+    "a": [
+     "Παπακώστα"
+    ]
+   },
+   {
+    "r": "ΜΑΝΧ",
+    "n": 2,
+    "a": [
+     "Χριστοπούλου",
+     "Κοκολάκη"
+    ]
+   }
+  ],
+  "noInv": null
+ },
+ {
+  "date": "28/01/2027",
+  "start": "11:00",
+  "end": "13:00",
+  "course": "Λογοτεχνία για παιδιά & νέους (Υ/Έ΄ εξάμ.) Κ.Μ.Β022",
+  "examiner": "κα. Πάτσιου, κα. Οικονομοπούλου",
+  "room": "Γραπτά ΑΑ-ΑΔ-Υ-ΓΑ-ΜΑΝΧ",
+  "students": "347",
+  "note": "",
+  "rooms": [
+   {
+    "r": "ΑΑ",
+    "n": 2,
+    "a": [
+     "Νίκα",
+     "Χριστοπούλου"
+    ]
+   },
+   {
+    "r": "ΑΔ",
+    "n": 2,
+    "a": [
+     "Θραψανιώτης",
+     "Παπακώστα"
+    ]
+   },
+   {
+    "r": "Υ",
+    "n": 2,
+    "a": [
+     "Βρέλλης",
+     "Παπουτσή"
+    ]
+   },
+   {
+    "r": "ΓΑ",
+    "n": 2,
+    "a": [
+     "Κοκολάκη",
+     "Τσιπλητάρη"
+    ]
+   },
+   {
+    "r": "ΜΑΝΧ",
+    "n": 2,
+    "a": [
+     "Κεχαγιάς",
+     "Λάριος"
+    ]
+   }
+  ],
+  "noInv": null
+ },
+ {
+  "date": "28/01/2027",
+  "start": "13:00",
+  "end": "15:00",
+  "course": "Εκπαιδευτική Νευροεπιστήμη (Υ/Δ΄ εξάμ.) Κ.Μ.Α015",
+  "examiner": "κα. Παπαδάτου-Παστού",
+  "room": "Γραπτά μαΝΧ (για επί πτυχίω)",
+  "students": "9",
+  "note": "",
+  "rooms": [
+   {
+    "r": "μαΝΧ",
+    "n": 2,
+    "a": [
+     "Παπουτσή",
+     "Παπακώστα"
+    ]
+   }
+  ],
+  "noInv": null
+ },
+ {
+  "date": "28/01/2027",
+  "start": "15:00",
+  "end": "17:00",
+  "course": "Προαγωγή της Ψυχικής Υγείας και της Μάθησης (Κ/Β΄ εξάμ.) Κ.Μ.Α031",
+  "examiner": "κα. Γαλανάκη",
+  "room": "Γραπτά, μαΝΧ (για επί πτυχίω)",
+  "students": "4",
+  "note": "",
+  "rooms": [
+   {
+    "r": "μαΝΧ",
+    "n": 2,
+    "a": [
+     "Τσιπλητάρη",
+     "Βρέλλης"
+    ]
+   }
+  ],
+  "noInv": null
+ },
+ {
+  "date": "29/01/2027",
+  "start": "11:00",
+  "end": "13:00",
+  "course": "Αναπτυξιακή Ψυχολογία (Υ/Γ΄ εξάμ.) Κ.Μ. 130",
+  "examiner": "κα. Παπαδάτου-Παστού",
+  "room": "Γραπτά ΑΑ-ΑΔ-Υ-ΜΑΝΧ",
+  "students": "310",
+  "note": "",
+  "rooms": [
+   {
+    "r": "ΑΑ",
+    "n": 2,
+    "a": [
+     "Κοκολάκη",
+     "Χριστοπούλου"
+    ]
+   },
+   {
+    "r": "ΑΔ",
+    "n": 2,
+    "a": [
+     "Βρέλλης",
+     "Παπουτσή"
+    ]
+   },
+   {
+    "r": "Υ",
+    "n": 2,
+    "a": [
+     "Λάριος",
+     "Τσιπλητάρη"
+    ]
+   },
+   {
+    "r": "ΜΑΝΧ",
+    "n": 2,
+    "a": [
+     "Παπακώστα",
+     "Κεχαγιάς"
+    ]
+   }
+  ],
+  "noInv": null
+ },
+ {
+  "date": "29/01/2027",
+  "start": "13:00",
+  "end": "15:00",
+  "course": "Εισαγωγή στην Κοινωνιολογία (Υ/Ε΄ εξάμ.) Κ.Μ. Β026",
+  "examiner": "κα. Κοκολάκη",
+  "room": "Γραπτά ΑΑ-ΑΔ-Υ-ΜΑΝΧ",
+  "students": "292",
+  "note": "",
+  "rooms": [
+   {
+    "r": "ΑΑ",
+    "n": 2,
+    "a": [
+     "Παπουτσή",
+     "Θραψανιώτης"
+    ]
+   },
+   {
+    "r": "ΑΔ",
+    "n": 2,
+    "a": [
+     "Τσιπλητάρη",
+     "Παπακώστα"
+    ]
+   },
+   {
+    "r": "Υ",
+    "n": 2,
+    "a": [
+     "Κεχαγιάς",
+     "Βρέλλης"
+    ]
+   },
+   {
+    "r": "ΜΑΝΧ",
+    "n": 2,
+    "a": [
+     "Χριστοπούλου",
+     "Νίκα"
+    ]
+   }
+  ],
+  "noInv": null
+ },
+ {
+  "date": "01/02/2027",
+  "start": "13:00",
+  "end": "15:00",
+  "course": "Βιολογία Ανθρώπου (Κ/Γ΄ εξάμ.) Κ.Μ.Γ120",
+  "examiner": "κα. Κούτρα - Ηλιοπούλου",
+  "room": "Γραπτά ΑΑ-ΑΔ-ΜΑΝΧ",
+  "students": "237",
+  "note": "",
+  "rooms": [
+   {
+    "r": "ΑΑ",
+    "n": 2,
+    "a": [
+     "Κοκολάκη",
+     "Παπακώστα"
+    ]
+   },
+   {
+    "r": "ΑΔ",
+    "n": 2,
+    "a": [
+     "Κεχαγιάς",
+     "Χριστοπούλου"
+    ]
+   },
+   {
+    "r": "ΜΑΝΧ",
+    "n": 2,
+    "a": [
+     "Βρέλλης",
+     "Θραψανιώτης"
+    ]
+   }
+  ],
+  "noInv": null
+ },
+ {
+  "date": "01/02/2027",
+  "start": "15:00",
+  "end": "17:00",
+  "course": "Εισαγωγή στη Γλωσσολογία (Μονοί ΑΜ) (Υ/Α΄ εξάμ.) Κ.Μ. 332",
+  "examiner": "κα. Μαγουλά",
+  "room": "Γραπτά ΑΑ-ΜΑΝΧ",
+  "students": "301",
+  "note": "",
+  "rooms": [
+   {
+    "r": "ΑΑ",
+    "n": 2,
+    "a": [
+     "Θραψανιώτης",
+     "Λάριος"
+    ]
+   },
+   {
+    "r": "ΜΑΝΧ",
+    "n": 2,
+    "a": [
+     "Νίκα",
+     "Παπουτσή"
+    ]
+   }
+  ],
+  "noInv": null
+ },
+ {
+  "date": "01/02/2027",
+  "start": "17:00",
+  "end": "19:00",
+  "course": "Διδακτική γλώσσας (Υ/Ζ΄) Κ.Μ.Β028",
+  "examiner": "κα. Μαγουλά κα. Τζανάκη",
+  "room": "Γραπτά ΑΑ-ΑΔ-Υ-μαΝΧ-ΜΑΝΧ",
+  "students": "309",
+  "note": "",
+  "rooms": [
+   {
+    "r": "ΑΑ",
+    "n": 2,
+    "a": [
+     "Χριστοπούλου",
+     "Βρέλλης"
+    ]
+   },
+   {
+    "r": "ΑΔ",
+    "n": 2,
+    "a": [
+     "Παπουτσή",
+     "Κεχαγιάς"
+    ]
+   },
+   {
+    "r": "Υ",
+    "n": 2,
+    "a": [
+     "Λάριος",
+     "Νίκα"
+    ]
+   },
+   {
+    "r": "μαΝΧ",
+    "n": 2,
+    "a": [
+     "Τσιπλητάρη",
+     "Θραψανιώτης"
+    ]
+   },
+   {
+    "r": "ΜΑΝΧ",
+    "n": 2,
+    "a": [
+     "Παπακώστα",
+     "Κοκολάκη"
+    ]
+   }
+  ],
+  "noInv": null
+ },
+ {
+  "date": "02/02/2027",
+  "start": "11:00",
+  "end": "13:00",
+  "course": "Διδασκαλία της Ελληνικής ως Δεύτερης ή Ξένης Γλώσσας (ΕΒ) Κ.Μ. Β118",
+  "examiner": "κα. Τζανάκη",
+  "room": "Γραπτά ΜΑΝΧ-Υ-μαΝΧ",
+  "students": "180",
+  "note": "",
+  "rooms": [
+   {
+    "r": "ΜΑΝΧ",
+    "n": 2,
+    "a": [
+     "Χριστοπούλου",
+     "Κοκολάκη"
+    ]
+   },
+   {
+    "r": "Υ",
+    "n": 2,
+    "a": [
+     "Παπουτσή",
+     "Τσιπλητάρη"
+    ]
+   },
+   {
+    "r": "μαΝΧ",
+    "n": 2,
+    "a": [
+     "Λάριος",
+     "Κεχαγιάς"
+    ]
+   }
+  ],
+  "noInv": null
+ },
+ {
+  "date": "02/02/2027",
+  "start": "13:00",
+  "end": "15:00",
+  "course": "Ειδική Αγωγή (Υ/ΣΤ΄εξάμ.) Κ.Μ. Α012",
+  "examiner": "κ. Αντωνίου κα.Πολυχρονοπούλου",
+  "room": "Γραπτά μαΝΧ (για επί πτυχίω)",
+  "students": "12",
+  "note": "",
+  "rooms": [
+   {
+    "r": "μαΝΧ",
+    "n": 0,
+    "a": []
+   }
+  ],
+  "noInv": "Δεν χρειάζεται επιτηρητές (κ. Αντωνίου)"
+ },
+ {
+  "date": "02/02/2027",
+  "start": "15:00",
+  "end": "17:00",
+  "course": "Βασικές αρχές της Ψυχολογίας- Θεωρίες Προσωπικότητας & αποκλίσεων (Κ/Γ΄ εξάμ.) Κ.Μ. Α035",
+  "examiner": "κ. Αντωνίου",
+  "room": "Γραπτά ΑΑ-ΑΔ ή Απαλλακτική εργασία (πληροφορίες στο e-class)",
+  "students": "189",
+  "note": "",
+  "rooms": [
+   {
+    "r": "ΑΑ",
+    "n": 0,
+    "a": []
+   },
+   {
+    "r": "ΑΔ",
+    "n": 0,
+    "a": []
+   }
+  ],
+  "noInv": "Δεν χρειάζεται επιτηρητές (κ. Αντωνίου)"
+ },
+ {
+  "date": "02/02/2027",
+  "start": "17:00",
+  "end": "19:00",
+  "course": "Ψυχικές διαταραχές και μαθησιακές δυσκολίες παιδιών και εφήβων - Ψυχολογία ΑμΕΕΑ (Κ/Ζ΄ εξάμ.) Κ.Μ.Α032",
+  "examiner": "κ. Αντωνίου",
+  "room": "Γραπτά ΑΑ ή Απαλλακτική εργασία (πληροφορίες στο e-class)",
+  "students": "84",
+  "note": "",
+  "rooms": [
+   {
+    "r": "ΑΑ",
+    "n": 0,
+    "a": []
+   }
+  ],
+  "noInv": "Δεν χρειάζεται επιτηρητές (κ. Αντωνίου)"
+ },
+ {
+  "date": "03/02/2027",
+  "start": "13:00",
+  "end": "15:00",
+  "course": "Νεότερη Ελληνική Ιστορία (10ος αι - 1830) (Υ/Β΄ εξάμ.) Κ.Μ.Β003",
+  "examiner": "κα. Σαλβάνου (Ντιλεκ Πανταζη)",
+  "room": "Γραπτά μαΝΧ (για επί πτυχίω)",
+  "students": "8",
+  "note": "",
+  "rooms": [
+   {
+    "r": "μαΝΧ",
+    "n": 2,
+    "a": [
+     "Βρέλλης",
+     "Κοκολάκη"
+    ]
+   }
+  ],
+  "noInv": null
+ },
+ {
+  "date": "03/02/2027",
+  "start": "15:00",
+  "end": "17:00",
+  "course": "Κοινωνική Ψυχολογία: Πεδία Επιστημονικής Έρευνας και Εφαρμογές (Υ/ΣΤ΄εξάμ.) Κ.Μ. 147Α",
+  "examiner": "κ. Αντωνίου",
+  "room": "Γραπτά μαΝΧ ή Απαλλακτική εργασία (πληροφορίες στο e-class)(για επί πτυχίω)",
+  "students": "16",
+  "note": "",
+  "rooms": [
+   {
+    "r": "μαΝΧ",
+    "n": 0,
+    "a": []
+   }
+  ],
+  "noInv": "Δεν χρειάζεται επιτηρητές (κ. Αντωνίου)"
+ },
+ {
+  "date": "04/02/2027",
+  "start": "11:00",
+  "end": "13:00",
+  "course": "Εξέλιξη της Μαθηματικής Επιστήμης (Ιστορικές Ρίζες των Στοιχειωδών Μαθηματικών) (Κ/Α΄ εξάμ.) Κ.Μ. Γ008",
+  "examiner": "κ. Μούτσιος- Ρέντζος",
+  "room": "Γραπτά ΜΑΝΧ-μαΝΧ και Προφορικά επι της εργασίας στο Εργαστήριο Πληροφορικής Ναυαρίνου 13α, Ισόγειο, (Ώρα έναρξης 12:30 πληροφορίες στο e-class)",
+  "students": "164",
+  "note": "Αλλά περίπου τα μισά παιδια είναι για γραπτά (120)",
+  "rooms": [
+   {
+    "r": "ΜΑΝΧ",
+    "n": 2,
+    "a": [
+     "Παπακώστα",
+     "Βρέλλης"
+    ]
+   },
+   {
+    "r": "μαΝΧ",
+    "n": 2,
+    "a": [
+     "Κεχαγιάς",
+     "Κοκολάκη"
+    ]
+   }
+  ],
+  "noInv": null
+ },
+ {
+  "date": "04/02/2027",
+  "start": "17:00",
+  "end": "19:00",
+  "course": "Ο Κόσμος μας : Η Διδασκαλία Βασικών Εννοιών Αστρονομίας και Επιστημών της Γης (Κ/Δ΄ εξάμ.) Κ.Μ. Γ006",
+  "examiner": "κα. Μαρώση (κα. Γαλάνη)",
+  "room": "Γραπτά ΜΑΝΧ (για επί πτυχίω)",
+  "students": "1",
+  "note": "η κα. Γαλάνη ειχε αδεια στο χειμ 2026-27 οκ",
+  "rooms": [
+   {
+    "r": "ΜΑΝΧ",
+    "n": 0,
+    "a": []
+   }
+  ],
+  "noInv": "Γράφει στο ΜΑΝΧ μαζί με τη Γεωγραφία, την ίδια ώρα"
+ },
+ {
+  "date": "04/02/2027",
+  "start": "17:00",
+  "end": "19:00",
+  "course": "Φυσικές Επιστήμες ΙΙΙ: Γεωγραφία (Υ/Έ΄ εξάμ.) Κ.Μ. Γ021",
+  "examiner": "κα. Μαρώση",
+  "room": "Γραπτά ΑΑ-ΑΔ-Υ-ΓΑ-ΓΔ-ΜΑΝΧ",
+  "students": "354",
+  "note": "Νέλλη Μαρώση",
+  "rooms": [
+   {
+    "r": "ΑΑ",
+    "n": 2,
+    "a": [
+     "Κοκολάκη",
+     "Θραψανιώτης"
+    ]
+   },
+   {
+    "r": "ΑΔ",
+    "n": 2,
+    "a": [
+     "Χριστοπούλου",
+     "Παπακώστα"
+    ]
+   },
+   {
+    "r": "Υ",
+    "n": 2,
+    "a": [
+     "Παπουτσή",
+     "Κεχαγιάς"
+    ]
+   },
+   {
+    "r": "ΓΑ",
+    "n": 2,
+    "a": [
+     "Λάριος"
+    ]
+   },
+   {
+    "r": "ΓΔ",
+    "n": 2,
+    "a": [
+     "Τσιπλητάρη"
+    ]
+   },
+   {
+    "r": "ΜΑΝΧ",
+    "n": 2,
+    "a": [
+     "Βρέλλης",
+     "Νίκα"
+    ]
+   }
+  ],
+  "noInv": null
+ },
+ {
+  "date": "05/02/2027",
+  "start": "13:00",
+  "end": "15:00",
+  "course": "Διδακτική της Λογοτεχνίας: Θεωρία και Πράξη (Υ/Γ΄ εξάμ.) Κ.Μ. Β032",
+  "examiner": "κα. Καλογήρου",
+  "room": "Γραπτά ΑΑ-ΑΔ-Υ-ΓΔ-ΜΑΝΧ",
+  "students": "349",
+  "note": "",
+  "rooms": [
+   {
+    "r": "ΑΑ",
+    "n": 2,
+    "a": [
+     "Νίκα",
+     "Χριστοπούλου"
+    ]
+   },
+   {
+    "r": "ΑΔ",
+    "n": 2,
+    "a": [
+     "Θραψανιώτης",
+     "Παπουτσή"
+    ]
+   },
+   {
+    "r": "Υ",
+    "n": 2,
+    "a": [
+     "Παπακώστα",
+     "Τσιπλητάρη"
+    ]
+   },
+   {
+    "r": "ΓΔ",
+    "n": 2,
+    "a": [
+     "Βρέλλης",
+     "Λάριος"
+    ]
+   },
+   {
+    "r": "ΜΑΝΧ",
+    "n": 2,
+    "a": [
+     "Κεχαγιάς",
+     "Κοκολάκη"
+    ]
+   }
+  ],
+  "noInv": null
+ }
+];
+// noInv: εξέταση χωρίς επιτηρητές (μένει στο πρόγραμμα, ανάγκη 0)
+
+const INV = [
+  "Νίκα","Παπακώστα","Κοκολάκη","Βρέλλης","Λάριος",
+  "Θραψανιώτης","Κεχαγιάς","Παπουτσή","Τσιπλητάρη","Χριστοπούλου"
+];
+
+// Σειρά προτεραιότητας αιθουσών: όταν δεν φτάνουν τα άτομα,
+// μένουν με 1 πρώτα οι αίθουσες που είναι πιο κάτω στη λίστα.
+const ROOM_ORDER = ["ΜΑΝΧ","ΑΑ","ΑΔ","Υ","ΓΑ","ΓΔ","μαΝΧ"];
+
+// Επιπλέον επιτηρήσεις πάνω από τον μέσο όρο (για την αυτόματη συμπλήρωση).
+const EXTRA = { "Λάριος": 1 };
+
+// Προτίμηση (όχι απαγόρευση): προσπαθούμε να μείνει ελεύθερος/η.
+// Μπαίνει εκεί μόνο αν δεν υπάρχει άλλος, και φαίνεται με ~.
+const AVOID = [
+  { who:"Λάριος", date:"27/01/2027", from:"14:00", to:"16:00" },
+  { who:"Λάριος", date:"28/01/2027", from:"14:00", to:"16:00" },
+  { who:"Λάριος", date:"22/01/2027", from:"14:00", to:"17:00" },
+  { who:"Λάριος", date:"29/01/2027", from:"14:00", to:"17:00" },
+  { who:"Λάριος", date:"05/02/2027", from:"14:00", to:"17:00" }
+];
+
+// Μη διαθεσιμότητα. date: "ηη/μμ/εεεε". Χωρίς from/to = όλη η μέρα.
+// Για διάστημα ημερών: {who, fromDate, toDate, why}
+const UNAVAIL = [
+ {
+  "who": "Λάριος",
+  "date": "28/01/2027",
+  "from": "19:00",
+  "to": "21:00",
+  "why": "εξετάζει: Εκπαιδευτική Ρομποτική με Αναδυόμενες Τεχνολογίες "
+ },
+ {
+  "who": "Κοκολάκη",
+  "date": "29/01/2027",
+  "from": "13:00",
+  "to": "15:00",
+  "why": "εξετάζει: Εισαγωγή στην Κοινωνιολογία (Υ/Ε΄ εξάμ.) Κ.Μ. Β026"
+ },
+ {
+  "who": "Θραψανιώτης",
+  "date": "01/02/2027",
+  "from": "11:00",
+  "to": "13:00",
+  "why": "εξετάζει: Ζητήματα Μελέτης του Θρησκευτικού Φαινομένου & των"
+ },
+ {
+  "who": "Παπακώστα",
+  "date": "05/02/2027",
+  "from": "11:00",
+  "to": "13:00",
+  "why": "εξετάζει: Θέατρο και Πολιτισμός: Πολιτιστικές Εκδηλώσεις στο"
+ }
+];
+
+/* ======================= ΛΟΓΙΚΗ ======================= */
+
+const STORE = "epitiriseis-2027-01-v4";
+const mins = t => +t.slice(0,2)*60 + +t.slice(3,5);
+const dk = d => d.slice(6)+d.slice(3,5)+d.slice(0,2);
+const overlap = (a1,a2,b1,b2) => mins(a1) < mins(b2) && mins(b1) < mins(a2);
+const seats = e => e.rooms.reduce((s,r)=>s+r.n,0);
+const cap = r => r.n + (r.n && r.r === 'ΜΑΝΧ' ? 1 : 0);   // όριο για προσθήκη με το χέρι
+const have  = e => e.rooms.reduce((s,r)=>s+r.a.length,0);
+const people = e => e.rooms.flatMap(r=>r.a);
+const TOTAL = EXAMS.reduce((s,e)=>s+seats(e),0);
+const WITH_INV = EXAMS.filter(e=>!e.noInv).length;
+const TARGET = TOTAL / INV.length;
+
+function blockReason(name, e){
+  for(const u of UNAVAIL){
+    if(u.who !== name) continue;
+    if(u.fromDate){
+      if(dk(e.date) >= dk(u.fromDate) && dk(e.date) <= dk(u.toDate)) return u.why || "μη διαθέσιμος/η";
+      continue;
+    }
+    if(u.date !== e.date) continue;
+    if(!u.from || overlap(u.from, u.to, e.start, e.end)) return u.why || "μη διαθέσιμος/η";
+  }
+  return null;
+}
+
+function softFlag(name, e){
+  const u = AVOID.find(u => u.who === name && u.date === e.date && overlap(u.from, u.to, e.start, e.end));
+  return u ? 'προτιμάται ελεύθερος/η' : null;
+}
+
+function clash(name, e){
+  return EXAMS.some(x => x !== e && x.date === e.date &&
+    overlap(x.start,x.end,e.start,e.end) && people(x).includes(name));
+}
+
+function loadOf(name){ return EXAMS.reduce((s,e)=>s+(people(e).includes(name)?1:0),0); }
+function dayLoad(name, date){ return EXAMS.reduce((s,e)=>s+(e.date===date && people(e).includes(name)?1:0),0); }
+
+function canTake(name, e){
+  return !people(e).includes(name) && !blockReason(name,e) && !clash(name,e);
+}
+
+/* ---------- αποθήκευση ---------- */
+function save(){
+  try{ localStorage.setItem(STORE, JSON.stringify(EXAMS.map(e=>e.rooms.map(r=>r.a)))); }catch(_){}
+}
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem(STORE) || "null");
+    if(!s || s.length !== EXAMS.length) return;
+    EXAMS.forEach((e,i)=>e.rooms.forEach((r,j)=>{ if(s[i] && s[i][j]) r.a = s[i][j].filter(n=>INV.includes(n)); }));
+  }catch(_){}
+}
+const ORIG = JSON.stringify(EXAMS.map(e=>e.rooms.map(r=>r.a)));
+
+/* ---------- προβολή ---------- */
+const WD = ["Κυρ","Δευ","Τρι","Τετ","Πεμ","Παρ","Σαβ"];
+function wd(d){ return WD[new Date(+d.slice(6), +d.slice(3,5)-1, +d.slice(0,2)).getDay()]; }
+
+function render(){
+  const who = document.getElementById('whoFilter').value;
+  const personal = who !== "__ALL__";
+  const body = document.getElementById('body');
+  body.innerHTML = '';
+  let curDate = null, short = 0, viol = 0, pc = 0, empty = 0;
+
+  const daySeats = {};
+  EXAMS.forEach(e => daySeats[e.date] = (daySeats[e.date]||0) + seats(e));
+
+  EXAMS.forEach((e, i) => {
+    short += Math.max(0, seats(e) - have(e));
+    e.rooms.forEach(r => { if(r.n && r.a.length === 0) empty++; });
+    people(e).forEach(n => { if(blockReason(n,e) || clash(n,e)) viol++; });
+
+    if(personal && !people(e).includes(who)) return;
+    if(personal) pc++;
+
+    if(e.date !== curDate){
+      curDate = e.date;
+      const tr = document.createElement('tr');
+      tr.className = 'daysep';
+      tr.innerHTML = `<td colspan="4">${wd(e.date)} ${e.date}${personal?'':`<span class="dl">${daySeats[e.date]} θέσεις</span>`}</td>`;
+      body.appendChild(tr);
+    }
+
+    const rooms = e.noInv ? `<span class="noinv">${e.noInv}</span>` : e.rooms.map((r, j) => {
+      if(personal && !r.a.includes(who)) return '';
+      const chips = r.a.map(n => {
+        const hb = blockReason(n,e), cl = clash(n,e);
+        let cls = 'chip' + (personal && n===who ? ' me' : '');
+        let extra = '';
+        const sf = softFlag(n,e);
+        if(hb || cl){ cls += ' conf'; extra = `<span class="flag warn" title="${cl?'σύγκρουση ώρας':hb}">!</span>`; }
+        else if(sf){ cls += ' soft'; extra = `<span class="flag amber" title="${sf}">~</span>`; }
+        const x = personal ? '' : `<span class="x" onclick="rm(${i},${j},'${n}')">×</span>`;
+        return `<span class="${cls}">${extra}${n}${x}</span>`;
+      }).join('');
+      const add = (personal || r.a.length >= cap(r)) ? '' : `<button class="add" onclick="openPicker(${i},${j})">+</button>`;
+      const st = r.a.length < r.n ? 'short' : 'full';
+      return `<div class="rrow"><span class="rname ${st}">${r.r} ${r.a.length}/${Math.max(r.n, r.a.length)}</span><div class="chips">${chips}${add}</div></div>`;
+    }).join('');
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="time">${e.start}<br><span class="meta">${e.end}</span></td>
+      <td>
+        <div class="course">${e.course}</div>
+        <div class="meta">${e.examiner}${e.students ? ' · ' + e.students + ' φοιτ.' : ''}</div>
+        ${e.note ? `<div class="note">${e.note}</div>` : ''}
+      </td>
+      <td class="${have(e) < seats(e) ? 'need-short' : 'need-ok'}">${e.noInv ? '<span class="meta">—</span>' : have(e) > seats(e) ? seats(e) + '/' + seats(e) + ' <span class="meta">+' + (have(e)-seats(e)) + '</span>' : have(e) + '/' + seats(e)}</td>
+      <td><div class="rooms">${rooms}</div></td>`;
+    body.appendChild(tr);
+  });
+
+  const b = document.getElementById('banner');
+  if(personal){
+    b.className = 'banner ok';
+    b.textContent = `👤 ${who} — ${pc} επιτηρήσεις. Επίλεξε «Όλες οι επιτηρήσεις» για το πλήρες πρόγραμμα.`;
+  } else if(short === 0 && viol === 0){
+    b.className = 'banner ok';
+    b.textContent = '✓ Όλες οι θέσεις (2 ανά αίθουσα) καλύπτονται, χωρίς επικαλύψεις ωρών και χωρίς παραβιάσεις διαθεσιμότητας.';
+  } else {
+    b.className = 'banner bad';
+    b.textContent = `${short ? short + ' ακάλυπτες θέσεις (από ' + TOTAL + '). ' : ''}${empty ? empty + ' αίθουσες χωρίς κανέναν. ' : ''}${viol ? viol + ' παραβιάσεις (κόκκινο).' : ''}`;
+  }
+
+  const L = document.getElementById('loads');
+  L.innerHTML = '';
+  INV.forEach(n => {
+    const c = loadOf(n);
+    const pct = Math.min(100, c / (TARGET + 4) * 100);
+    const hi = personal && n === who ? ' style="background:var(--accent-soft)"' : '';
+    L.innerHTML += `<div class="loadrow"${hi} onclick="pick('${n}')"><span class="nm">${n}</span><span class="bar"><span class="${c > Math.ceil(TARGET)+1 ? 'over' : ''}" style="width:${pct}%"></span></span><span class="cnt">${c}</span></div>`;
+  });
+
+  save();
+}
+
+function pick(n){ const s=document.getElementById('whoFilter'); s.value = s.value===n ? '__ALL__' : n; render(); }
+
+/* ---------- picker ---------- */
+let pickAt = null;
+function openPicker(i, j){
+  pickAt = [i, j];
+  const e = EXAMS[i], r = e.rooms[j];
+  document.getElementById('pk-title').textContent = `${e.date} ${e.start} · ${r.r} — ${e.course.slice(0,32)}…`;
+  const list = document.getElementById('pk-list');
+  list.innerHTML = '';
+  INV.slice().sort((a,b)=>loadOf(a)-loadOf(b)).forEach(n => {
+    if(people(e).includes(n)) return;
+    const hb = blockReason(n,e), cl = clash(n,e);
+    const dis = hb || cl;
+    const div = document.createElement('div');
+    div.className = 'pk' + (dis ? ' dis' : '');
+    const sf = softFlag(n,e);
+    div.innerHTML = `<span>${n} ${dis ? `<span class="why">(${cl ? 'σύγκρουση ώρας' : hb})</span>` : sf ? `<span class="why" style="color:var(--amber)">(~ ${sf})</span>` : ''}</span><span class="ld">${loadOf(n)}${dayLoad(n,e.date) ? ' · ' + dayLoad(n,e.date) + ' σήμερα' : ''}</span>`;
+    if(!dis) div.onclick = () => { r.a.push(n); closePicker(); render(); };
+    list.appendChild(div);
+  });
+  document.getElementById('picker').classList.add('on');
+}
+function closePicker(){ document.getElementById('picker').classList.remove('on'); }
+function rm(i, j, n){ const r = EXAMS[i].rooms[j]; r.a = r.a.filter(x => x !== n); render(); }
+
+function resetAll(){
+  if(!confirm('Να γυρίσει το πρόγραμμα στην αρχική κατανομή; Οι αλλαγές σου σε αυτόν τον browser θα χαθούν.')) return;
+  const o = JSON.parse(ORIG);
+  EXAMS.forEach((e,i)=>e.rooms.forEach((r,j)=>r.a = o[i][j].slice()));
+  render();
+}
+
+/* ---------- αυτόματη συμπλήρωση ---------- */
+function autoFill(){
+  // Γύροι: πρώτα 1 επιτηρητής σε κάθε αίθουσα, μετά ο 2ος.
+  // Όπου δεν φτάνουν τα άτομα, η αίθουσα μένει με 1 αντί για 0.
+  const h = s => [...s].reduce((a,c)=>(a*31 + c.charCodeAt(0)) >>> 0, 7);
+  const rp = r => { const k = ROOM_ORDER.indexOf(r); return k < 0 ? 99 : k; };
+  const maxN = Math.max(...EXAMS.flatMap(e=>e.rooms.map(r=>r.n)));
+  const order = EXAMS.map((e,i)=>i).sort((a,b) => {
+    const fa = INV.filter(n=>canTake(n,EXAMS[a])).length, fb = INV.filter(n=>canTake(n,EXAMS[b])).length;
+    return (fa - seats(EXAMS[a])) - (fb - seats(EXAMS[b])) || dk(EXAMS[a].date).localeCompare(dk(EXAMS[b].date));
+  });
+  let filled = 0;
+  for(let k = 1; k <= maxN; k++){
+    order.forEach(i => {
+      const e = EXAMS[i];
+      // μεγαλύτερες αίθουσες (περισσότερες θέσεις) πρώτες
+      e.rooms.map((r,j)=>[r,j]).sort((x,y)=>rp(x[0].r)-rp(y[0].r) || x[1]-y[1]).forEach(([r]) => {
+        if(r.n < k || r.a.length >= k) return;
+        const cands = INV.filter(n => canTake(n,e));
+        if(!cands.length) return;
+        cands.sort((a,b) =>
+          ((softFlag(a,e)?1:0) - (softFlag(b,e)?1:0)) * 1000 +
+          (loadOf(a) - (EXTRA[a]||0) - loadOf(b) + (EXTRA[b]||0)) * 10 + (dayLoad(a,e.date) - dayLoad(b,e.date)) * 4 ||
+          h(a + i) - h(b + i));
+        r.a.push(cands[0]); filled++;
+      });
+    });
+  }
+  render();
+  if(!filled) alert('Δεν υπάρχουν κενές θέσεις που να μπορούν να καλυφθούν.');
+}
+
+/* ---------- εξαγωγές ---------- */
+function exportCSV(){
+  const who = document.getElementById('whoFilter').value, personal = who !== "__ALL__";
+  const rows = [["Ημ/νία","Ώρα","Μάθημα","Εξεταστής","Αίθουσα","Θέσεις","Επιτηρητές"]];
+  EXAMS.forEach(e => e.rooms.forEach(r => {
+    if(personal && !r.a.includes(who)) return;
+    rows.push([e.date, e.start+"-"+e.end, e.course, e.examiner, r.r, r.n, e.noInv ? e.noInv : r.a.join(" | ")]);
+  }));
+  const csv = rows.map(row => row.map(c => `"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff"+csv], {type:"text/csv;charset=utf-8"}));
+  a.download = personal ? `epitiriseis_${who}.csv` : "epitiriseis_ianouarios_2027.csv";
+  a.click();
+}
+
+function icsEscape(v){ return String(v ?? '').replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,'); }
+function icsLocal(d,t){ const [dd,mm,yy] = d.split('/'); return `${yy}${mm}${dd}T${t.replace(':','')}00`; }
+
+function exportICS(){
+  const who = document.getElementById('whoFilter').value;
+  if(who === '__ALL__'){ alert('Επίλεξε πρώτα έναν επιτηρητή από το «Προβολή» για να εξαχθεί το προσωπικό του πρόγραμμα.'); return; }
+  const stamp = new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
+  const ev = [];
+  EXAMS.forEach((e,i) => e.rooms.forEach(r => {
+    if(!r.a.includes(who)) return;
+    ev.push(['BEGIN:VEVENT',
+      `UID:exam27-${i}-${encodeURIComponent(r.r)}-${encodeURIComponent(who)}@ptde-ekpa`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART;TZID=Europe/Athens:${icsLocal(e.date,e.start)}`,
+      `DTEND;TZID=Europe/Athens:${icsLocal(e.date,e.end)}`,
+      `SUMMARY:${icsEscape('Επιτήρηση ('+r.r+') — '+e.course)}`,
+      `LOCATION:${icsEscape(r.r)}`,
+      `DESCRIPTION:${icsEscape(['Εξεταστής: '+e.examiner,'Αίθουσα: '+r.r+' ('+r.n+' επιτηρητές)','Μαζί: '+r.a.filter(x=>x!==who).join(', ')].join('\n'))}`,
+      'STATUS:CONFIRMED','END:VEVENT'].join('\r\n'));
+  }));
+  if(!ev.length){ alert(`Δεν υπάρχουν επιτηρήσεις για τον/την ${who}.`); return; }
+  const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//ΠΤΔΕ ΕΚΠΑ//Κονσόλα Επιτηρήσεων//EL','CALSCALE:GREGORIAN','METHOD:PUBLISH',
+    `X-WR-CALNAME:${icsEscape('Επιτηρήσεις ' + who)}`,'X-WR-TIMEZONE:Europe/Athens',...ev,'END:VCALENDAR'].join('\r\n') + '\r\n';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([ics], {type:'text/calendar;charset=utf-8'}));
+  a.download = `epitiriseis_${who.replace(/[^\p{L}\p{N}_-]+/gu,'_')}.ics`;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ---------- εκκίνηση ---------- */
+document.getElementById('sub').textContent =
+  `${PERIOD} · ΠΤΔΕ / ΕΚΠΑ · ${WITH_INV} εξετάσεις με επιτήρηση (+${EXAMS.length-WITH_INV} χωρίς) · ${TOTAL} θέσεις · ${INV.length} επιτηρητές`;
+document.getElementById('tgt').textContent = '~' + Math.round(TARGET);
+(function(){
+  const sel = document.getElementById('whoFilter');
+  INV.slice().sort((a,b)=>a.localeCompare(b,'el')).forEach(n => {
+    const o = document.createElement('option'); o.value = n; o.textContent = n; sel.appendChild(o);
+  });
+})();
+load();
+render();
+</script>
+</body>
+</html>
