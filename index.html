@@ -53,7 +53,6 @@
   .flag{font-size:11px;padding:1px 6px;border-radius:5px;font-weight:600;white-space:nowrap}
   .flag.warn{background:var(--warn-soft);color:var(--warn)}
   .flag.amber{background:var(--amber-soft);color:var(--amber)}
-  .chip.soft{background:var(--amber-soft);color:var(--amber)}
   .loadrow{display:flex;align-items:center;gap:8px;padding:6px 14px;border-bottom:1px solid var(--line);cursor:pointer}
   .loadrow:hover{background:#fafbfd}
   .loadrow:last-child{border-bottom:none}
@@ -142,7 +141,6 @@
         <b>Στόχος</b> <span id="tgt"></span> επιτηρήσεις/άτομο (θέσεις ÷ επιτηρητές).<br>
         <b>2 επιτηρητές</b> σε κάθε αίθουσα (π.χ. ΑΑ 0/2). Στο ΜΑΝΧ μπορείς να προσθέσεις και 3ο με το χέρι, αν χρειαστεί.<br>
         <span class="flag warn">!</span> σύγκρουση ώρας ή μη διαθέσιμος/η.<br>
-        <span class="flag amber">~</span> μπήκε εκεί που προτιμούμε να είναι ελεύθερος/η.<br>
         <b>Αυτόματη συμπλήρωση:</b> δίνει πρώτα 1 και μετά 2 επιτηρητές σε κάθε αίθουσα, με προτεραιότητα σε όποιον έχει τις λιγότερες επιτηρήσεις. Ό,τι έχεις βάλει με το χέρι μένει.<br>
         Οι αλλαγές αποθηκεύονται σε αυτόν τον browser.
       </div>
@@ -637,8 +635,8 @@ const EXAMS = [
     "r": "μαΝΧ",
     "n": 2,
     "a": [
-     "Κοκολάκη",
-     "Παπακώστα"
+     "Χριστοπούλου",
+     "Παπουτσή"
     ]
    }
   ],
@@ -1227,7 +1225,7 @@ const EXAMS = [
     "r": "ΜΑΝΧ",
     "n": 2,
     "a": [
-     "Βρέλλης",
+     "Τσιπλητάρη",
      "Θραψανιώτης"
     ]
    }
@@ -1631,8 +1629,8 @@ const ROOM_ORDER = ["ΜΑΝΧ","ΑΑ","ΑΔ","Υ","ΓΑ","ΓΔ","μαΝΧ"];
 // Επιπλέον επιτηρήσεις πάνω από τον μέσο όρο (για την αυτόματη συμπλήρωση).
 const EXTRA = { "Λάριος": 1 };
 
-// Προτίμηση (όχι απαγόρευση): προσπαθούμε να μείνει ελεύθερος/η.
-// Μπαίνει εκεί μόνο αν δεν υπάρχει άλλος, και φαίνεται με ~.
+// Προτίμηση (όχι απαγόρευση) για την αυτόματη συμπλήρωση:
+// μπαίνει εκεί μόνο αν δεν υπάρχει άλλος.
 const AVOID = [
   { who:"Λάριος", date:"27/01/2027", from:"14:00", to:"16:00" },
   { who:"Λάριος", date:"28/01/2027", from:"14:00", to:"16:00" },
@@ -1676,7 +1674,7 @@ const UNAVAIL = [
 
 /* ======================= ΛΟΓΙΚΗ ======================= */
 
-const STORE = "epitiriseis-2027-01-v5";
+const STORE = "epitiriseis-2027-01-v6";
 const mins = t => +t.slice(0,2)*60 + +t.slice(3,5);
 const dk = d => d.slice(6)+d.slice(3,5)+d.slice(0,2);
 const overlap = (a1,a2,b1,b2) => mins(a1) < mins(b2) && mins(b1) < mins(a2);
@@ -1767,9 +1765,7 @@ function render(){
         const hb = blockReason(n,e), cl = clash(n,e);
         let cls = 'chip' + (personal && n===who ? ' me' : '');
         let extra = '';
-        const sf = softFlag(n,e);
         if(hb || cl){ cls += ' conf'; extra = `<span class="flag warn" title="${cl?'σύγκρουση ώρας':hb}">!</span>`; }
-        else if(sf){ cls += ' soft'; extra = `<span class="flag amber" title="${sf}">~</span>`; }
         const x = personal ? '' : `<span class="x" onclick="rm(${i},${j},'${n}')">×</span>`;
         return `<span class="${cls}">${extra}${n}${x}</span>`;
       }).join('');
@@ -1831,8 +1827,7 @@ function openPicker(i, j){
     const dis = hb || cl;
     const div = document.createElement('div');
     div.className = 'pk' + (dis ? ' dis' : '');
-    const sf = softFlag(n,e);
-    div.innerHTML = `<span>${n} ${dis ? `<span class="why">(${cl ? 'σύγκρουση ώρας' : hb})</span>` : sf ? `<span class="why" style="color:var(--amber)">(~ ${sf})</span>` : ''}</span><span class="ld">${loadOf(n)}${dayLoad(n,e.date) ? ' · ' + dayLoad(n,e.date) + ' σήμερα' : ''}</span>`;
+    div.innerHTML = `<span>${n} ${dis ? `<span class="why">(${cl ? 'σύγκρουση ώρας' : hb})</span>` : ''}</span><span class="ld">${loadOf(n)}${dayLoad(n,e.date) ? ' · ' + dayLoad(n,e.date) + ' σήμερα' : ''}</span>`;
     if(!dis) div.onclick = () => { r.a.push(n); closePicker(); render(); };
     list.appendChild(div);
   });
