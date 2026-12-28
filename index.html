@@ -529,14 +529,15 @@ const EXAMS = [
     "n": 2,
     "a": [
      "Λάριος",
-     "Χριστοπούλου"
+     "Κατσίμπρας"
     ]
    },
    {
     "r": "ΓΑ",
     "n": 2,
     "a": [
-     "Παπουτσή"
+     "Παπουτσή",
+     "Χριστοπούλου"
     ]
    },
    {
@@ -876,7 +877,7 @@ const EXAMS = [
     "r": "Υ",
     "n": 2,
     "a": [
-     "Κοκολάκη",
+     "Κατσίμπρας",
      "Λάριος"
     ]
    },
@@ -884,7 +885,8 @@ const EXAMS = [
     "r": "ΓΑ",
     "n": 2,
     "a": [
-     "Παπουτσή"
+     "Παπουτσή",
+     "Κοκολάκη"
     ]
    },
    {
@@ -965,7 +967,7 @@ const EXAMS = [
     "n": 2,
     "a": [
      "Λάριος",
-     "Βρέλλης"
+     "Κατσίμπρας"
     ]
    },
    {
@@ -988,7 +990,8 @@ const EXAMS = [
     "r": "ΓΑ",
     "n": 2,
     "a": [
-     "Θραψανιώτης"
+     "Θραψανιώτης",
+     "Βρέλλης"
     ]
    },
    {
@@ -1533,7 +1536,8 @@ const EXAMS = [
     "r": "ΓΑ",
     "n": 2,
     "a": [
-     "Λάριος"
+     "Λάριος",
+     "Κατσίμπρας"
     ]
    },
    {
@@ -1612,8 +1616,13 @@ const EXAMS = [
 
 const INV = [
   "Νίκα","Παπακώστα","Κοκολάκη","Βρέλλης","Λάριος",
-  "Θραψανιώτης","Κεχαγιάς","Παπουτσή","Τσιπλητάρη","Χριστοπούλου"
+  "Θραψανιώτης","Κεχαγιάς","Παπουτσή","Τσιπλητάρη","Χριστοπούλου",
+  "Κατσίμπρας"
 ];
+
+// Μόνο με το χέρι: η αυτόματη συμπλήρωση δεν τους βάζει πουθενά
+// και δεν μετράνε στον στόχο ανά άτομο.
+const MANUAL_ONLY = ["Κατσίμπρας"];
 
 // Σειρά προτεραιότητας αιθουσών: όταν δεν φτάνουν τα άτομα,
 // μένουν με 1 πρώτα οι αίθουσες που είναι πιο κάτω στη λίστα.
@@ -1667,7 +1676,7 @@ const UNAVAIL = [
 
 /* ======================= ΛΟΓΙΚΗ ======================= */
 
-const STORE = "epitiriseis-2027-01-v4";
+const STORE = "epitiriseis-2027-01-v5";
 const mins = t => +t.slice(0,2)*60 + +t.slice(3,5);
 const dk = d => d.slice(6)+d.slice(3,5)+d.slice(0,2);
 const overlap = (a1,a2,b1,b2) => mins(a1) < mins(b2) && mins(b1) < mins(a2);
@@ -1677,7 +1686,7 @@ const have  = e => e.rooms.reduce((s,r)=>s+r.a.length,0);
 const people = e => e.rooms.flatMap(r=>r.a);
 const TOTAL = EXAMS.reduce((s,e)=>s+seats(e),0);
 const WITH_INV = EXAMS.filter(e=>!e.noInv).length;
-const TARGET = TOTAL / INV.length;
+const TARGET = TOTAL / INV.filter(n => !MANUAL_ONLY.includes(n)).length;
 
 function blockReason(name, e){
   for(const u of UNAVAIL){
@@ -1847,7 +1856,8 @@ function autoFill(){
   const rp = r => { const k = ROOM_ORDER.indexOf(r); return k < 0 ? 99 : k; };
   const maxN = Math.max(...EXAMS.flatMap(e=>e.rooms.map(r=>r.n)));
   const order = EXAMS.map((e,i)=>i).sort((a,b) => {
-    const fa = INV.filter(n=>canTake(n,EXAMS[a])).length, fb = INV.filter(n=>canTake(n,EXAMS[b])).length;
+    const pool = INV.filter(n => !MANUAL_ONLY.includes(n));
+    const fa = pool.filter(n=>canTake(n,EXAMS[a])).length, fb = pool.filter(n=>canTake(n,EXAMS[b])).length;
     return (fa - seats(EXAMS[a])) - (fb - seats(EXAMS[b])) || dk(EXAMS[a].date).localeCompare(dk(EXAMS[b].date));
   });
   let filled = 0;
@@ -1857,7 +1867,7 @@ function autoFill(){
       // μεγαλύτερες αίθουσες (περισσότερες θέσεις) πρώτες
       e.rooms.map((r,j)=>[r,j]).sort((x,y)=>rp(x[0].r)-rp(y[0].r) || x[1]-y[1]).forEach(([r]) => {
         if(r.n < k || r.a.length >= k) return;
-        const cands = INV.filter(n => canTake(n,e));
+        const cands = INV.filter(n => !MANUAL_ONLY.includes(n) && canTake(n,e));
         if(!cands.length) return;
         cands.sort((a,b) =>
           ((softFlag(a,e)?1:0) - (softFlag(b,e)?1:0)) * 1000 +
